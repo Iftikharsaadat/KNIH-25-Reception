@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Event Registration</title>
+
+<!-- Fonts: Satisfy (title), Kalam (button), and Inter (list text) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600&family=Satisfy&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --cyan:   #57e7e3;
+    --yellow: #ffd95a;
+    --green:  #72d38a;
+    --ink:    #f2f6f4;
+    --panel:  rgba(6, 10, 12, 0.55);
+    --panel-strong: rgba(3, 7, 9, 0.78);
+    --line: rgba(255,255,255,0.12);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html,body{
+    min-height:100%;
+    background:
+      radial-gradient(circle at top, rgba(87,231,227,0.14), transparent 35%),
+      radial-gradient(circle at bottom right, rgba(255,217,90,0.12), transparent 30%),
+      linear-gradient(180deg, #040608 0%, #071012 48%, #030405 100%);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+  }
+
+  /* ---------- Rotating background photos ---------- */
+  #bg-slider{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    overflow:hidden;
+  }
+  #bg-slider .slide{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+    background-repeat:no-repeat;
+    opacity:0;
+    transition:opacity 1.8s ease-in-out;
+  }
+  #bg-slider .slide.active{ opacity:1; }
+
+  /* Dark overlay so text stays readable over any photo */
+  #bg-overlay{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    background:linear-gradient(180deg,
+      rgba(0,0,0,0.22) 0%,
+      rgba(0,0,0,0.16) 28%,
+      rgba(0,0,0,0.34) 68%,
+      rgba(0,0,0,0.62) 100%);
+  }
+
+  /* ---------- Page frame ---------- */
+  .page{
+    position:relative;
+    z-index:2;
+    max-width:920px;
+    margin:0 auto;
+    min-height:100vh;
+    padding:28px 22px 72px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+
+  h1.title{
+    font-family:'Satisfy', cursive;
+    font-size:clamp(3rem, 4vw, 4rem);
+    text-align:center;
+    letter-spacing:1px;
+    text-shadow:0 2px 16px rgba(0,0,0,0.85);
+    margin-bottom:16px;
+    line-height:1.05;
+  }
+
+  /* ---------- Text box (matches the cyan "Text" box in the sketch) ---------- */
+  .headline-box{
+    width:100%;
+    border:1px solid rgba(87,231,227,0.8);
+    border-radius:22px;
+    background:linear-gradient(180deg, rgba(8,14,18,0.72), rgba(4,8,10,0.52));
+    padding:28px 24px;
+    text-align:center;
+    font-family:'Times New Roman', Times, serif;
+    font-size:clamp(1.35rem, 2.5vw, 2rem);
+    line-height:1.45;
+    color:var(--cyan);
+    box-shadow:
+      0 18px 45px rgba(0,0,0,0.38),
+      inset 0 1px 0 rgba(255,255,255,0.08),
+      0 0 0 1px rgba(87,231,227,0.16);
+    backdrop-filter:blur(10px);
+  }
+
+  /* ---------- Curved divider (the swoosh line in the sketch) ---------- */
+  .curve{
+    width:100vw;
+    height:150px;
+    margin:0 0 10px;
+    margin-left:calc(50% - 50vw);
+    display:block;
+    filter:drop-shadow(0 0 10px rgba(87,231,227,0.22));
+  }
+  .curve path{
+    fill:none;
+    stroke:var(--cyan);
+    stroke-width:2.75;
+    opacity:0.92;
+  }
+
+  /* ---------- Register button ---------- */
+  .register-btn{
+    display:inline-block;
+    font-family:'Kalam', cursive;
+    font-size:clamp(1.4rem, 2.3vw, 1.8rem);
+    color:var(--yellow);
+    background:linear-gradient(180deg, rgba(20,16,8,0.84), rgba(10,9,5,0.74));
+    border:1px solid rgba(255,217,90,0.95);
+    border-radius:999px;
+    padding:18px 44px;
+    text-decoration:none;
+    text-align:center;
+    box-shadow:
+      0 14px 36px rgba(0,0,0,0.38),
+      0 0 0 1px rgba(255,217,90,0.16),
+      inset 0 1px 0 rgba(255,255,255,0.08);
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+    margin:8px 0 24px;
+  }
+  .register-btn:hover{
+    transform:translateY(-2px);
+    background:linear-gradient(180deg, rgba(36,28,10,0.9), rgba(16,14,8,0.82));
+    box-shadow:
+      0 18px 40px rgba(0,0,0,0.45),
+      0 0 28px rgba(255,217,90,0.25),
+      inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+  .register-btn:focus-visible{
+    outline:3px solid var(--yellow);
+    outline-offset:3px;
+  }
+
+  
+  /* ---------- Download schedule button ---------- */
+  .download-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:'Kalam', cursive;
+    font-size:1.1rem;
+    color:var(--green);
+    background:var(--panel);
+    border:2px solid var(--green);
+    border-radius:6px;
+    padding:12px 28px;
+    text-decoration:none;
+    text-align:center;
+    box-shadow:0 0 18px rgba(76,175,107,0.15);
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+    margin-bottom:44px;
+  }
+  .download-btn:hover{
+    transform:translateY(-2px);
+    background:rgba(76,175,107,0.12);
+    box-shadow:0 0 26px rgba(76,175,107,0.3);
+  }
+  .download-btn:focus-visible{
+    outline:3px solid var(--green);
+    outline-offset:3px;
+  }
+
+  .credit-note{
+    position:fixed;
+    right:14px;
+    bottom:10px;
+    z-index:3;
+    font-family:'Times New Roman', Times, serif;
+    font-size:0.72rem;
+    line-height:1.1;
+    color:rgba(255,255,255,0.34);
+    text-align:right;
+    pointer-events:none;
+    user-select:none;
+  }
+
+  /* ---------- List rows ---------- */
+  .list{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    margin-top:6px;
+  }
+  .list-columns{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .list-column{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .list-item{
+    display:flex;
+    gap:12px;
+    background:linear-gradient(180deg, rgba(5,10,11,0.84), rgba(4,8,9,0.72));
+    border:1px solid rgba(114,211,138,0.72);
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:
+      0 16px 38px rgba(0,0,0,0.34),
+      inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .list-item .thumb{
+    flex:0 0 84px;
+    height:84px;
+    background-size:cover;
+    background-position:center;
+    border-right:1px solid rgba(114,211,138,0.58);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Kalam', cursive;
+    font-size:0.86rem;
+    color:var(--green);
+    text-align:center;
+    line-height:1.2;
+    position:relative;
+  }
+  .list-item .thumb::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.28));
+  }
+  .list-item .desc{
+    flex:1;
+    display:flex;
+    align-items:center;
+    padding:16px 18px;
+    font-size:clamp(0.98rem, 1.45vw, 1.05rem);
+    color:#e9f8ee;
+    line-height:1.35;
+  }
+
+  @media (min-width: 760px){
+    .list-columns{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0, 1fr));
+      gap:16px;
+    }
+    .register-btn{
+      margin-bottom:10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    #bg-slider .slide{ transition:none; }
+    .register-btn{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Rotating background photos: slide divs are generated by JS from PHOTOS array below -->
+  <div id="bg-slider"></div>
+  <div id="bg-overlay"></div>
+
+  <div class="page">
+
+    <h1 class="title">Aura de Recepción</h1>
+
+    <div class="headline-box">
+      You’re about to witness the ultimate arena! Don't just watch, step up to play, because every single sport crowns a champion with a spectacular prize<br>
+    </div>
+
+    <svg class="curve" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,16 C220,118 780,118 1000,8" />
+    </svg>
+
+    <!-- Change href below to your Google Form link -->
+    <a class="register-btn" href="https://forms.gle/WZLcLBxTFuBRm73i8" target="_blank" rel="noopener">
+      Register Now
+    </a>
+
+     <!-- Downloads the file at images/schedule.jpg when clicked.
+         Change the filename in href/download to match your file (.jpg, .png, or .pdf all work). -->
+    <a class="download-btn" href="images/Announcement poster - KNIH 25.pdf" download="Announcement poster - KNIH 25.pdf">
+      ⬇ Download Schedule
+    </a>
+
+    <a class="download-btn" href="https://forms.gle/1q7Je1esVx8CvU1e7" target="_blank" rel="noopener">
+      Photography Contest
+    </a>
+
+    <div class="credit-note">Prepared By<br>Iftikhar Saadat</div>
+
+    <div class="list-columns">
+      <div class="list-column">
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item4.png')"></div>
+          <div class="desc">E-Sports:Drop into Free Fire and eFootball-claim your prize!</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item2.png')"></div>
+          <div class="desc">Chess:Outsmart your rival and claim the ultimate checkmate</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item3.png')"></div>
+          <div class="desc">Rubik's Cube:Twist, turn, and showcase your lightning puzzle speed..</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item1.png')"></div>
+          <div class="desc">Card Clash:Play your cards right and dominate the table</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item5.png')"></div>
+          <div class="desc">Integration Bee:Conquer complex integrals at absolute warp speed</div>
+        </div>
+      </div>
+
+      <div class="list-column">
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item6.png')"></div>
+          <div class="desc">Photography: Capture the perfect moment through your unique lens</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item7.png')"></div>
+          <div class="desc">Offline Games: Hit the field for ultimate glory and passion.</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item8.png')"></div>
+          <div class="desc">Carrom: Strike with absolute precision to pocket the win</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item9.png')"></div>
+          <div class="desc">Table Tennis: Smash your way through lightning-fast epic rallies</div>
+        </div>
+        <div class="list-item">
+          <div class="thumb" style="background-image:url('images/item10.png')"></div>
+          <div class="desc">Closing Ceremony: Celebrate the grand finale in spectacular unforgettable style</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- <div class="list-item">
+      <div class="thumb" style="background-image:url('images/item8.png')"></div>
+      <div class="desc">What's included with your ticket</div>
+    </div> -->
+
+  </div>
+
+<script>
+  // ---------------------------------------------------------------
+  // 1) List every background photo you want to rotate through here.
+  //    Put the actual image files inside the "images" folder.
+  // ---------------------------------------------------------------
+  const PHOTOS = [
+    "images/bg5.jpg",
+    "images/bg2.jpg",
+    "images/bg3.jpg",
+    "images/bg4.jpg",
+    "images/bg1.jpg"
+  ];
+
+  const SECONDS_PER_SLIDE = 4; // how long each photo stays on screen
+
+  const slider = document.getElementById('bg-slider');
+
+  PHOTOS.forEach((src, i) => {
+    const div = document.createElement('div');
+    div.className = 'slide' + (i === 0 ? ' active' : '');
+    div.style.backgroundImage = `url('${src}')`;
+    slider.appendChild(div);
+  });
+
+  const slides = slider.querySelectorAll('.slide');
+  let current = 0;
+
+  if (slides.length > 1) {
+    setInterval(() => {
+      slides[current].classList.remove('active');
+      current = (current + 1) % slides.length;
+      slides[current].classList.add('active');
+    }, SECONDS_PER_SLIDE * 1000);
+  }
+</script>
+
+</body>
+</html>
